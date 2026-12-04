@@ -37,3 +37,19 @@ Interactive endpoint reference: http://127.0.0.1:8000/docs. The React build is s
 - tests/ — boundary, import, manual, gap, history, performance/API tests.
 - docs/ — SRS and an implementation-to-requirement map.
 - data/ — UCI Occupancy Detection; see data/NOTICE.md.
+
+## Deploy to PythonAnywhere
+PythonAnywhere web apps run WSGI without background threads, so `hvac/wsgi.py` runs the FastAPI app one request at a time on the calling thread (no extra dependencies).
+
+1. Upload the `hvac` folder to `/home/<username>/roomwise` and, in a Bash console, run
+   `python3.12 -m pip install --user -r requirements.txt` there.
+2. Web tab → Add a new web app → Manual configuration → Python 3.12.
+3. Replace the WSGI configuration file with:
+
+        import sys
+        path = '/home/<username>/roomwise'
+        if path not in sys.path:
+            sys.path.insert(0, path)
+        from wsgi import application
+
+4. Reload the web app and open `https://<username>.pythonanywhere.com`.
