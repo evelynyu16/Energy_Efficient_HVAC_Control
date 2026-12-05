@@ -42,3 +42,33 @@ def test_api_lifecycle(tmp_path,monkeypatch):
     assert x['state']['i']==20559 and x['state']['gap']>0
     nxt=post('reset').json();assert nxt['id']!=sid and nxt['state']['i']==-1
     assert TestClient(server.app).get('/api/session/'+sid).json()['events']==x['events']
+def wsgi_call(app,method,path,body=b'',query=''):
+    import io
+    out={}
+    def start(status,headers,exc_info=None):out['status']=status;out['headers']=dict(headers)
+    env={'REQUEST_METHOD':method,'PATH_INFO':path,'QUERY_STRING':query,'SERVER_NAME':'test','SERVER_PORT':'443','SERVER_PROTOCOL':'HTTP/1.1',
+         'wsgi.url_scheme':'https','wsgi.input':io.BytesIO(body),'CONTENT_LENGTH':str(len(body)),'CONTENT_TYPE':'application/json' if body else ''}
+    data=b''.join(app(env,start));return int(out['status'].split()[0]),out['headers'],data
+def test_wsgi_runs_without_threads(tmp_path,monkeypatch):
+    """PythonAnywhere web apps cannot start threads; every request must finish on the calling thread."""
+    import importlib,json,threading,anyio.to_thread
+    original=anyio.to_thread.run_sync;wsgi=importlib.import_module('wsgi')
+    anyio.to_thread.run_sync=original;monkeypatch.setattr(anyio.to_thread,'run_sync',wsgi._run_inline)
+    monkeypatch.setattr(server,'DB',str(tmp_path/'wsgi.db'));server.rows_for.cache_clear()
+    def no_threads(self,*a,**k):raise AssertionError('thread started')
+    monkeypatch.setattr(threading.Thread,'start',no_threads)
+    app=wsgi.application
+    code,headers,page=wsgi_call(app,'GET','/');assert code==200 and b'id="root"' in page and headers['content-type'].startswith('text/html')
+    asset=next(p for p in page.decode().split('"') if p.startswith('/assets/') and p.endswith('.js'))
+    code,headers,js=wsgi_call(app,'GET',asset);assert code==200 and len(js)>1000
+    code,_,body=wsgi_call(app,'GET','/api/session');sid=json.loads(body)['id'];assert code==200
+    code,_,body=wsgi_call(app,'POST',f'/api/session/{sid}/step',b'{}');assert code==200 and json.loads(body)['state']['i']==0
+    code,_,_=wsgi_call(app,'POST',f'/api/session/{sid}/settings',json.dumps({**D,'high':20}).encode());assert code==422
+    code,_,_=wsgi_call(app,'POST',f'/api/session/{sid}/nonsense',b'{}');assert code==404
+    code,_,_=wsgi_call(app,'GET','/missing.png');assert code==404
+def test_built_frontend_is_complete():
+    """dist/index.html must reference asset files that exist (catches a stale or partial build)."""
+    import re
+    root=server.ROOT/'dist';page=(root/'index.html').read_text()
+    refs=re.findall(r'(?:src|href)="/(assets/[^"]+)"',page);assert refs
+    for ref in refs:assert (root/ref).is_file(),ref
