@@ -34,7 +34,8 @@ Interactive endpoint reference: http://127.0.0.1:8000/docs. The React build is s
 - engine.py — import rules, deterministic thermostat, timers and runtime comparison.
 - server.py — session API, SQLite storage, event history and static server.
 - web/ — English dashboard, settings and reports; dist/ — compiled frontend.
-- tests/ — boundary, import, manual, gap, history, performance/API tests.
+- tests/ — boundary, import, manual, gap, history, performance/API, WSGI (no-thread) and frontend-build tests.
+- hvac/wsgi.py — WSGI entry point for PythonAnywhere.
 - docs/ — SRS and an implementation-to-requirement map.
 - data/ — UCI Occupancy Detection; see data/NOTICE.md.
 
