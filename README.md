@@ -2,8 +2,9 @@
 **Fanchao Yu and Minyuan Wang** · Single-room software simulation
 
 ## Run locally (macOS / Linux)
-Use Python 3.12. From the extracted project folder:
+All application code is in the `hvac/` folder. Use Python 3.12. From the repository root:
 
+    cd hvac
     python3 -m venv .venv
     source .venv/bin/activate
     python -m pip install -r requirements.txt
@@ -21,8 +22,8 @@ Open http://127.0.0.1:8000. The compiled English interface and the original UCI 
 On all 20,560 readings: occupancy-aware **125.0 minutes**, baseline **1,215.1 minutes**, excluded **2,185.0 minutes** (including **2,183.0 minutes** in gaps). Each interval uses the previous command until the next sample. Gap and unavailable intervals and manual intervals count in neither policy. The baseline uses the same sampled thermostat, with schedule evaluated at each reading. Zero baseline yields N/A. Runtime differences are not measured electricity savings. Recorded temperatures do not respond to commands.
 
 ## Develop and verify
-Python/FastAPI + SQLite; React/TypeScript + Recharts + CSS. With Node 24:
-    
+Python/FastAPI + SQLite; React/TypeScript + Recharts + CSS. With Node 24, from the `hvac/` folder:
+
     npm ci
     npm run build
     python -m pip install -r requirements-dev.txt
@@ -31,12 +32,13 @@ Python/FastAPI + SQLite; React/TypeScript + Recharts + CSS. With Node 24:
 Interactive endpoint reference: http://127.0.0.1:8000/docs. The React build is served by FastAPI. The local database is created on first launch. Override its location with HVAC_DB. The latest session and previous events persist across restarts. Playback advances while the dashboard is open; it is not a background hardware controller.
 
 ## Code map
+All paths are inside `hvac/`.
 - engine.py — import rules, deterministic thermostat, timers and runtime comparison.
 - server.py — session API, SQLite storage, event history and static server.
+- wsgi.py — WSGI entry point for PythonAnywhere.
 - web/ — English dashboard, settings and reports; dist/ — compiled frontend.
 - tests/ — boundary, import, manual, gap, history, performance/API, WSGI (no-thread) and frontend-build tests.
-- hvac/wsgi.py — WSGI entry point for PythonAnywhere.
-- docs/ — SRS and an implementation-to-requirement map.
+- docs/ — SRS, testing report and an implementation-to-requirement map.
 - data/ — UCI Occupancy Detection; see data/NOTICE.md.
 
 ## Deploy to PythonAnywhere
